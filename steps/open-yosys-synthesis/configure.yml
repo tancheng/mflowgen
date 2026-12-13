@@ -24,11 +24,24 @@ outputs:
 #-------------------------------------------------------------------------
 
 commands:
-  # make the RTL more yosys-friendly
+  # make the RTL more yosys-friendly (for legacy read_verilog -sv fallback)
   - sed -e "s/\\$/_/g" inputs/design.v > design.name_mangled.v
-  # synthesis
+  # synthesis (prefer Yosys slang frontend when available to read SystemVerilog
+  # directly without sv2v mux bloat; falls back to read_verilog -sv otherwise)
   - python generate-synth.py
-  - yosys -s synth.ys -l synth.log
+  - |
+    YOSYS_BIN="${{YOSYS_BIN:-yosys}}"
+    if ! "$YOSYS_BIN" -m slang -p "help read_slang" >/dev/null 2>&1; then
+      if [ -x /OpenROAD-flow-scripts/tools/install/yosys/bin/yosys ] && \
+         /OpenROAD-flow-scripts/tools/install/yosys/bin/yosys -m slang -p "help read_slang" >/dev/null 2>&1; then
+        YOSYS_BIN=/OpenROAD-flow-scripts/tools/install/yosys/bin/yosys
+      fi
+    fi
+    if [ "${{YOSYS_USE_SLANG:-1}}" != "0" ] && "$YOSYS_BIN" -m slang -p "help read_slang" >/dev/null 2>&1; then
+      "$YOSYS_BIN" -m slang -s synth_slang.ys -l synth.log
+    else
+      "$YOSYS_BIN" -s synth.ys -l synth.log
+    fi
   # outputs
   - mkdir -p outputs && cd outputs
   - ln -sf ../*.mapped.v design.v

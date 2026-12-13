@@ -11,9 +11,9 @@
 #-------------------------------------------------------------------------
 # Read the design
 #-------------------------------------------------------------------------
-# We always use the SystemVerilog -sv flag
+# Read the design (populated by generate-synth.py for either slang or -sv)
 
-read_verilog -sv design.name_mangled.v
+{read_hdl_cmd}
 
 #-------------------------------------------------------------------------
 # Synthesis

@@ -158,8 +158,19 @@ def main():
   with open( 'synth.ys.template' ) as fd:
     template = fd.read()
 
+  data_sv = dict( data )
+  data_sv['read_hdl_cmd'] = 'read_verilog -sv design.name_mangled.v'
   with open( 'synth.ys', 'w' ) as fd:
-    fd.write( template.format( **data ) )
+    fd.write( template.format( **data_sv ) )
+
+  data_slang = dict( data )
+  data_slang['read_hdl_cmd'] = (
+    'read_slang -D SYNTHESIS --keep-hierarchy --compat=vcs '
+    '--ignore-assertions --top {design_name} inputs/design.v\n'
+    'setattr -unset init'
+  ).format( **data )
+  with open( 'synth_slang.ys', 'w' ) as fd:
+    fd.write( template.format( **data_slang ) )
 
   # Dump constraints.tcl for yosys to use with abc
 
